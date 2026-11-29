@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.hark.appContainer
+import org.hark.audio.ActivityEvent
 import org.hark.audio.displayName
 import org.hark.domain.QuietHours
 import org.hark.domain.SenderFilter
@@ -100,9 +101,8 @@ fun HarkScreen(accessGranted: StateFlow<Boolean>, onOpenAccess: () -> Unit, onOp
                     )
                 }
 
-                if (events.isNotEmpty()) Section {
-                    Text("Recent activity", style = MaterialTheme.typography.titleMedium)
-                    events.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (events.isNotEmpty()) RecentActivitySection(events, settings.ignoredSenders) { sender ->
+                    scope.launch { container.settings.addIgnoredSender(sender) }
                 }
 
                 QuietHoursSection(settings.quietHours,
@@ -162,6 +162,33 @@ private fun QuietHoursSection(quiet: QuietHours, onEnabled: (Boolean) -> Unit, o
         if (quiet.enabled && quiet.startMinute == quiet.endMinute) {
             Text("Start and end are the same, so there are no quiet hours.", style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+@Composable
+private fun RecentActivitySection(events: List<ActivityEvent>, ignoredRaw: String, onIgnore: (String) -> Unit) {
+    val ignored = SenderFilter.parse(ignoredRaw)
+    var confirming by remember { mutableStateOf<String?>(null) }
+    Section {
+        Text("Recent activity", style = MaterialTheme.typography.titleMedium)
+        events.forEach { event ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(event.text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                val sender = event.sender
+                if (sender != null && !SenderFilter.isIgnored(sender, ignored)) {
+                    TextButton(onClick = { confirming = sender }) { Text("Ignore") }
+                }
+            }
+        }
+    }
+    confirming?.let { sender ->
+        AlertDialog(
+            onDismissRequest = { confirming = null },
+            title = { Text("Ignore $sender?") },
+            text = { Text("Messages from $sender won't be read aloud. You can undo this under Ignore messages from.") },
+            confirmButton = { TextButton(onClick = { onIgnore(sender); confirming = null }) { Text("Ignore") } },
+            dismissButton = { TextButton(onClick = { confirming = null }) { Text("Cancel") } },
+        )
     }
 }
 

@@ -40,11 +40,11 @@ class HarkListenerService : NotificationListenerService() {
             fresh.forEach {
                 val label = "$app from ${it.sender}"
                 when {
-                    SenderFilter.isIgnored(it.sender, ignored) -> container.speaker.note("$label not read: sender is ignored")
+                    SenderFilter.isIgnored(it.sender, ignored) -> container.speaker.note("$label not read: sender is ignored", it.sender)
                     container.crossAppDeduper.isDuplicate(sbn.packageName, it, millis) ->
-                        container.speaker.note("$label not read: same message just came through the other app")
-                    quiet -> container.speaker.note("$label not read: quiet hours")
-                    else -> container.speaker.speak(SpeechText.format(it), label)
+                        container.speaker.note("$label not read: same message just came through the other app", it.sender)
+                    quiet -> container.speaker.note("$label not read: quiet hours", it.sender)
+                    else -> container.speaker.speak(SpeechText.format(it), label, it.sender)
                 }
             }
         }

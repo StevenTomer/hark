@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.hark.domain.QuietHours
+import org.hark.domain.SenderFilter
 import org.hark.domain.Source
 import java.io.IOException
 
@@ -76,4 +77,11 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     suspend fun setQuietStart(minute: Int) = context.dataStore.edit { it[Keys.quietStart] = minute }
     suspend fun setQuietEnd(minute: Int) = context.dataStore.edit { it[Keys.quietEnd] = minute }
     suspend fun setIgnoredSenders(value: String) = context.dataStore.edit { it[Keys.ignoredSenders] = value.trim() }
+
+    /** Appends [sender] to the ignore list unless it is already matched by an entry. */
+    suspend fun addIgnoredSender(sender: String) = context.dataStore.edit { prefs ->
+        val current = prefs[Keys.ignoredSenders].orEmpty()
+        val entries = SenderFilter.parse(current)
+        if (!SenderFilter.isIgnored(sender, entries)) prefs[Keys.ignoredSenders] = (entries + sender.trim()).joinToString(", ")
+    }
 }

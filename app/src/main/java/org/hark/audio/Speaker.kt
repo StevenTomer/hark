@@ -32,9 +32,10 @@ class Speaker(
     private val handler = Handler(Looper.getMainLooper())
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val player = RoutedPlayer(context)
-    private data class Item(val text: String, val label: String)
+    private data class Item(val text: String, val label: String, val sender: String?)
     private val queue = ArrayDeque<Item>()
     private var currentLabel = "Message"
+    private var currentSender: String? = null
     private var engine: TextToSpeech? = null
     private var engineReady = false
     private var busy = false
@@ -42,9 +43,9 @@ class Speaker(
     private var utteranceCounter = 0
     private var focusRequest: AudioFocusRequest? = null
 
-    private val _events = MutableStateFlow<List<String>>(emptyList())
+    private val _events = MutableStateFlow<List<ActivityEvent>>(emptyList())
     /** Recent activity, newest first, shown in the app so a silent message can be explained. */
-    val events: StateFlow<List<String>> = _events
+    val events: StateFlow<List<ActivityEvent>> = _events
     private val clock = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     private val attributes = AudioAttributes.Builder()
@@ -56,16 +57,17 @@ class Speaker(
     }
 
     /** Returns false (and drops [text]) when there is no Bluetooth output to speak through. */
-    fun speak(text: String, label: String = "Message"): Boolean {
+    /** [sender] is the message's sender, if any, so the activity list can offer to ignore it. */
+    fun speak(text: String, label: String = "Message", sender: String? = null): Boolean {
         if (bluetooth.find() == null) {
-            note("$label not read: no Bluetooth audio connected")
+            note("$label not read: no Bluetooth audio connected", sender)
             return false
         }
         if (bluetooth.inCall()) {
-            note("$label not read: a call is in progress")
+            note("$label not read: a call is in progress", sender)
             return false
         }
-        queue.addLast(Item(text, label))
+        queue.addLast(Item(text, label, sender))
         ensureEngine()
         pump()
         return true
@@ -81,9 +83,9 @@ class Speaker(
         abandonFocus()
     }
 
-    fun note(text: String) {
+    fun note(text: String, sender: String? = null) {
         Log.i(TAG, text)
-        _events.value = (listOf("${LocalTime.now().format(clock)}  $text") + _events.value).take(MAX_EVENTS)
+        _events.value = (listOf(ActivityEvent("${LocalTime.now().format(clock)}  $text", sender)) + _events.value).take(MAX_EVENTS)
     }
 
     private fun ensureEngine() {
@@ -115,6 +117,7 @@ class Speaker(
         val tts = engine ?: return
         val item = queue.removeFirstOrNull() ?: run { abandonFocus(); return }
         currentLabel = item.label
+        currentSender = item.sender
         if (bluetooth.find() == null || bluetooth.inCall()) { clear(); return }
         val file = runCatching { File.createTempFile("hark-", ".wav", context.cacheDir) }.getOrNull() ?: return
         busy = true
@@ -142,7 +145,7 @@ class Speaker(
     }
 
     private fun finished(event: String) {
-        note(event)
+        note(event, currentSender)
         currentFile?.delete()
         currentFile = null
         busy = false
@@ -170,3 +173,6 @@ class Speaker(
         const val MAX_EVENTS = 12
     }
 }
+
+/** One line of Recent activity. [sender] is set for incoming messages. */
+data class ActivityEvent(val text: String, val sender: String?)

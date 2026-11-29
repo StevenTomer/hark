@@ -24,6 +24,7 @@ Each message is read as "Message from *sender*: *text*". In group chats only the
 - Hark never dismisses or marks anything read: notifications stay in the shade.
 - If the same message arrives through both your SMS app and Google Voice within a few minutes (for example a group that includes both of your numbers), it is read once.
 - **Ignore messages from** lists senders Hark stays silent for, such as your own numbers, so group messages you send aren't read back to you. Numbers match in any format.
+  Tap **Ignore** next to a message in Recent activity to add its sender.
 - Bluetooth hands-free (SCO, call audio) is not used, so Hark won't take over the call channel.
 - Music ducks briefly while a message is read. Volume follows the media volume.
 
