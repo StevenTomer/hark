@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import org.hark.appContainer
 import org.hark.domain.MessageExtractor
 import org.hark.domain.NotificationSnapshot
+import org.hark.domain.SenderFilter
 import org.hark.domain.Source
 import org.hark.domain.SpeechText
 import org.hark.domain.Sources
@@ -33,11 +34,18 @@ class HarkListenerService : NotificationListenerService() {
         val app = if (source == Source.VOICE) "Google Voice message" else "Text message"
         val now = LocalTime.now()
         val quiet = settings.quietHours.isQuiet(now.hour * 60 + now.minute)
+        val ignored = SenderFilter.parse(settings.ignoredSenders)
+        val millis = System.currentTimeMillis()
         main.post {
             fresh.forEach {
                 val label = "$app from ${it.sender}"
-                if (quiet) container.speaker.note("$label not read: quiet hours")
-                else container.speaker.speak(SpeechText.format(it), label)
+                when {
+                    SenderFilter.isIgnored(it.sender, ignored) -> container.speaker.note("$label not read: sender is ignored")
+                    container.crossAppDeduper.isDuplicate(sbn.packageName, it, millis) ->
+                        container.speaker.note("$label not read: same message just came through the other app")
+                    quiet -> container.speaker.note("$label not read: quiet hours")
+                    else -> container.speaker.speak(SpeechText.format(it), label)
+                }
             }
         }
     }

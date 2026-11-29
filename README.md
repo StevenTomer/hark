@@ -22,6 +22,8 @@ Each message is read as "Message from *sender*: *text*". In group chats only the
   - If the route ever moves elsewhere (for example the earbuds disconnect mid-sentence), playback is muted and stopped.
 - Messages that arrive while no Bluetooth audio is connected, during a call, or during **quiet hours** (an optional daily window, such as 10 PM–7 AM), are skipped, not saved for later.
 - Hark never dismisses or marks anything read: notifications stay in the shade.
+- If the same message arrives through both your SMS app and Google Voice within a few minutes (for example a group that includes both of your numbers), it is read once.
+- **Ignore messages from** lists senders Hark stays silent for, such as your own numbers, so group messages you send aren't read back to you. Numbers match in any format.
 - Bluetooth hands-free (SCO, call audio) is not used, so Hark won't take over the call channel.
 - Music ducks briefly while a message is read. Volume follows the media volume.
 

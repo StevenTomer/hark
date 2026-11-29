@@ -37,6 +37,11 @@ import kotlinx.coroutines.launch
 import org.hark.appContainer
 import org.hark.audio.displayName
 import org.hark.domain.QuietHours
+import org.hark.domain.SenderFilter
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import java.time.LocalTime
@@ -105,6 +110,8 @@ fun HarkScreen(accessGranted: StateFlow<Boolean>, onOpenAccess: () -> Unit, onOp
                     onStart = { scope.launch { container.settings.setQuietStart(it) } },
                     onEnd = { scope.launch { container.settings.setQuietEnd(it) } })
 
+                IgnoredSendersSection(settings.ignoredSenders) { scope.launch { container.settings.setIgnoredSenders(it) } }
+
                 Section {
                     Text("Read messages from", style = MaterialTheme.typography.titleMedium)
                     ToggleRow("Text messages (SMS / Google Messages)", settings.readSms) { scope.launch { container.settings.setReadSms(it) } }
@@ -155,6 +162,38 @@ private fun QuietHoursSection(quiet: QuietHours, onEnabled: (Boolean) -> Unit, o
         if (quiet.enabled && quiet.startMinute == quiet.endMinute) {
             Text("Start and end are the same, so there are no quiet hours.", style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+@Composable
+private fun IgnoredSendersSection(raw: String, onSave: (String) -> Unit) {
+    var editing by remember { mutableStateOf<String?>(null) }
+    val entries = SenderFilter.parse(raw)
+    Section {
+        Text("Ignore messages from", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Add your own numbers (your phone and your Google Voice number) so messages you send to a group aren't read back to you. " +
+                "Names work too: use the sender exactly as Recent activity shows it.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(if (entries.isEmpty()) "Nobody ignored" else entries.joinToString(", "))
+        OutlinedButton(onClick = { editing = raw }) { Text("Edit") }
+    }
+    editing?.let { text ->
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Ignore messages from") },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { editing = it },
+                    label = { Text("Numbers or names, separated by commas") },
+                    minLines = 3,
+                )
+            },
+            confirmButton = { TextButton(onClick = { onSave(text); editing = null }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+        )
     }
 }
 

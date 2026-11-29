@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +26,8 @@ data class Settings(
     val readVoice: Boolean = true,
     val speechRate: Float = 1.0f,
     val quietHours: QuietHours = QuietHours(false, QuietHours.DEFAULT_START, QuietHours.DEFAULT_END),
+    /** Raw text of the "Ignore messages from" list; see SenderFilter. */
+    val ignoredSenders: String = "",
 ) {
     fun reads(source: Source) = when (source) {
         Source.SMS -> readSms
@@ -42,6 +45,7 @@ private object Keys {
     val quietEnabled = booleanPreferencesKey("quiet_enabled")
     val quietStart = intPreferencesKey("quiet_start_minute")
     val quietEnd = intPreferencesKey("quiet_end_minute")
+    val ignoredSenders = stringPreferencesKey("ignored_senders")
 }
 
 class SettingsRepository(private val context: Context, scope: CoroutineScope) {
@@ -59,6 +63,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
                     startMinute = p[Keys.quietStart] ?: defaults.quietHours.startMinute,
                     endMinute = p[Keys.quietEnd] ?: defaults.quietHours.endMinute,
                 ),
+                ignoredSenders = p[Keys.ignoredSenders] ?: defaults.ignoredSenders,
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, Settings())
@@ -70,4 +75,5 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     suspend fun setQuietEnabled(value: Boolean) = context.dataStore.edit { it[Keys.quietEnabled] = value }
     suspend fun setQuietStart(minute: Int) = context.dataStore.edit { it[Keys.quietStart] = minute }
     suspend fun setQuietEnd(minute: Int) = context.dataStore.edit { it[Keys.quietEnd] = minute }
+    suspend fun setIgnoredSenders(value: String) = context.dataStore.edit { it[Keys.ignoredSenders] = value.trim() }
 }

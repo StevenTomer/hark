@@ -7,6 +7,7 @@ import kotlinx.coroutines.MainScope
 import org.hark.audio.BluetoothOutput
 import org.hark.audio.Speaker
 import org.hark.data.SettingsRepository
+import org.hark.domain.CrossAppDeduper
 import org.hark.domain.Deduper
 
 class HarkApplication : Application() {
@@ -24,6 +25,7 @@ class AppContainer(context: Context, val scope: CoroutineScope) {
     val bluetooth = BluetoothOutput(context)
     val speaker = Speaker(context, bluetooth) { settings.settings.value.speechRate }
     val deduper = Deduper()
+    val crossAppDeduper = CrossAppDeduper()
 }
 
 val Context.appContainer: AppContainer get() = (applicationContext as HarkApplication).container
