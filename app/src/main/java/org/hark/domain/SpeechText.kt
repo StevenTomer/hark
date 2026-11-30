@@ -19,6 +19,25 @@ object SpeechText {
     private val longNumber = Regex("""(?<!\d)\d{5,}(?!\d)""")
 
     /**
+     * Phone numbers as people write them: (555) 777-8888, 555-777-8888, 555.777.8888, +1 555 777 8888,
+     * 1-800-555-1234, 555-1234, +15557778888. Bare digit runs such as 5557778888 are covered by [longNumber].
+     */
+    private val phone = Regex(
+        """(?<![\w+.-])(?:(?:\+\d{1,3}|1)[\s.-]?)?(?:\(\d{3}\)\s?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?![\w-])""" +
+            """|(?<![\w+.-])\d{3}[.-]\d{4}(?![\w-]|\.\d)""" +
+            """|(?<![\w+])\+\d{7,15}(?!\d)""",
+    )
+
+    /** Phone numbers are read digit by digit with a pause between groups: "5 5 5, 7 7 7, 8 8 8 8". */
+    fun spellPhoneNumbers(text: String): String = phone.replace(text) { match ->
+        val groups = Regex("""\d+""").findAll(match.value).joinToString(", ") { it.value.toCharArray().joinToString(" ") }
+        if (match.value.startsWith("+")) "plus $groups" else groups
+    }
+
+    /** Phone numbers, then any other number above 10,000, are read one digit at a time. */
+    fun spellNumbers(text: String): String = spellLongNumbers(spellPhoneNumbers(text))
+
+    /**
      * Numbers above 10,000 (codes, account and phone numbers) are read one digit at a time,
      * "2 5 9 7 5", instead of "twenty-five thousand nine hundred seventy-five".
      */
@@ -42,7 +61,7 @@ object SpeechText {
             m.fromTitleOnly && m.sender.contains("voicemail", ignoreCase = true) -> m.sender
             else -> "Message from ${m.sender}"
         }
-        return spellLongNumbers(if (text == null) "$lead $body" else "$lead: $body")
+        return spellNumbers(if (text == null) "$lead $body" else "$lead: $body")
     }
 
     private fun truncate(text: String): String {

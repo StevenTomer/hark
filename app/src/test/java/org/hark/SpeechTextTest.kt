@@ -30,12 +30,27 @@ class SpeechTextTest {
             SpeechText.format(IncomingMessage("Ann", "code 25975183241 ok", null, 0)))
 
     @Test fun smallNumbersStayNumbers() =
-        assertEquals("Message from Ann: 10000 and 9999 and 555-1234",
-            SpeechText.format(IncomingMessage("Ann", "10000 and 9999 and 555-1234", null, 0)))
+        assertEquals("Message from Ann: 10000 and 9999 on 2026-11-30",
+            SpeechText.format(IncomingMessage("Ann", "10000 and 9999 on 2026-11-30", null, 0)))
 
     @Test fun boundaryAndShortCodeSender() {
         assertEquals("1 0 0 0 1", SpeechText.spellLongNumbers("10001"))
         assertEquals("0 1 2 3 4", SpeechText.spellLongNumbers("01234"))
         assertEquals("Message from 2 2 3 9 5: hi", SpeechText.format(IncomingMessage("22395", "hi", null, 0)))
+    }
+
+    @Test fun phoneNumbersAreReadDigitByDigit() {
+        val g = "5 5 5, 7 7 7, 8 8 8 8"
+        for (n in listOf("(555) 777-8888", "555-777-8888", "555.777.8888", "555 777 8888"))
+            assertEquals(n, "call $g now", SpeechText.spellNumbers("call $n now"))
+        assertEquals("plus 1, $g", SpeechText.spellNumbers("+1 555 777 8888"))
+        assertEquals("plus 1 5 5 5 7 7 7 8 8 8 8", SpeechText.spellNumbers("+15557778888"))
+        assertEquals("1, 8 0 0, 5 5 5, 1 2 3 4", SpeechText.spellNumbers("1-800-555-1234"))
+        assertEquals("dial 5 5 5, 1 2 3 4.", SpeechText.spellNumbers("dial 555-1234."))
+        assertEquals("Message from $g: hi", SpeechText.format(IncomingMessage("(555) 777-8888", "hi", null, 0)))
+    }
+
+    @Test fun otherNumbersAreLeftAlone() {
+        assertEquals("2026-11-30 at 10:30, \$1,250 for 3 4", SpeechText.spellNumbers("2026-11-30 at 10:30, \$1,250 for 3 4"))
     }
 }

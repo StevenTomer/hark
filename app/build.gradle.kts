@@ -15,8 +15,8 @@ android {
         // Route verification (MediaPlayer.setPreferredDevice + routing callbacks) needs API 28.
         minSdk = 28
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.6.0"
+        versionCode = 9
+        versionName = "0.7.0"
     }
     buildFeatures { compose = true }
 
