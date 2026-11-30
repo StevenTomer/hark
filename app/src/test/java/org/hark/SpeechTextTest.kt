@@ -24,4 +24,18 @@ class SpeechTextTest {
         assertTrue(out.endsWith("message truncated."))
         assertTrue(out.length < SpeechText.MAX_CHARS + 60)
     }
+
+    @Test fun largeNumbersAreReadDigitByDigit() =
+        assertEquals("Message from Ann: code 2 5 9 7 5 1 8 3 2 4 1 ok",
+            SpeechText.format(IncomingMessage("Ann", "code 25975183241 ok", null, 0)))
+
+    @Test fun smallNumbersStayNumbers() =
+        assertEquals("Message from Ann: 10000 and 9999 and 555-1234",
+            SpeechText.format(IncomingMessage("Ann", "10000 and 9999 and 555-1234", null, 0)))
+
+    @Test fun boundaryAndShortCodeSender() {
+        assertEquals("1 0 0 0 1", SpeechText.spellLongNumbers("10001"))
+        assertEquals("0 1 2 3 4", SpeechText.spellLongNumbers("01234"))
+        assertEquals("Message from 2 2 3 9 5: hi", SpeechText.format(IncomingMessage("22395", "hi", null, 0)))
+    }
 }

@@ -15,6 +15,19 @@ object SpeechText {
             """(?:/[^\s<>"]*[^\s<>".,;:!?')\]])?/?""",
     )
 
+    /** A run of five or more digits not touching other digits, e.g. "25975183241" or "84521". */
+    private val longNumber = Regex("""(?<!\d)\d{5,}(?!\d)""")
+
+    /**
+     * Numbers above 10,000 (codes, account and phone numbers) are read one digit at a time,
+     * "2 5 9 7 5", instead of "twenty-five thousand nine hundred seventy-five".
+     */
+    fun spellLongNumbers(text: String): String = longNumber.replace(text) { match ->
+        val digits = match.value
+        val large = digits.length > 5 || digits.startsWith("0") || digits.toInt() > 10_000
+        if (large) digits.toCharArray().joinToString(" ") else digits
+    }
+
     /** Replaces every web address in [text] with "attached link". */
     fun replaceLinks(text: String): String = url.replace(text, LINK)
 
@@ -29,7 +42,7 @@ object SpeechText {
             m.fromTitleOnly && m.sender.contains("voicemail", ignoreCase = true) -> m.sender
             else -> "Message from ${m.sender}"
         }
-        return if (text == null) "$lead $body" else "$lead: $body"
+        return spellLongNumbers(if (text == null) "$lead $body" else "$lead: $body")
     }
 
     private fun truncate(text: String): String {
