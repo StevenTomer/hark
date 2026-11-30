@@ -47,6 +47,7 @@ class SpeechTextTest {
         assertEquals("plus 1 5 5 5 7 7 7 8 8 8 8", SpeechText.spellNumbers("+15557778888"))
         assertEquals("1, 8 0 0, 5 5 5, 1 2 3 4", SpeechText.spellNumbers("1-800-555-1234"))
         assertEquals("dial 5 5 5, 1 2 3 4.", SpeechText.spellNumbers("dial 555-1234."))
+        assertEquals("dial 5 5 5, 1 2 3 4 or 5 5 5, 4 3 2 1", SpeechText.spellNumbers("dial 555 1234 or 555.4321"))
         assertEquals("Message from $g: hi", SpeechText.format(IncomingMessage("(555) 777-8888", "hi", null, 0)))
     }
 
