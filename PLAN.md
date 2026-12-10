@@ -24,7 +24,7 @@ Psst (github.com/StevenTomer/psst) already solves the hard part: routing speech 
   - If the route moves off Bluetooth during playback, it mutes and stops right away.
   - So even when Android reroutes, the speaker hears nothing.
 - `audio/Speaker.kt`, adapted from `psst/.../audio/SpokenAlarmPlayer.kt`. It keeps one warm `TextToSpeech` engine, uses `synthesizeToFile` to make a cache WAV, and plays that WAV through RoutedPlayer.
-  - It holds transient audio focus with ducking, so music dips while a message is read.
+  - It holds transient audio focus (no ducking), so videos and music pause while messages are read and resume after the last one.
   - Messages are read one at a time from a FIFO queue. The queue is cleared when Bluetooth disconnects (an `AudioDeviceCallback`).
 - Long messages are capped at about 600 characters, with "message truncated" spoken at the end.
 

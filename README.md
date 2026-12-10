@@ -26,7 +26,7 @@ Each message is read as "Message from *sender*: *text*". In group chats only the
 - **Ignore messages from** lists senders Hark stays silent for, such as your own numbers, so group messages you send aren't read back to you. Numbers match in any format.
   Tap **Ignore** next to a message in Recent activity to add its sender.
 - Bluetooth hands-free (SCO, call audio) is not used, so Hark won't take over the call channel.
-- Music ducks briefly while a message is read. Volume follows the media volume.
+- Videos and music pause while a message is read and resume afterwards (in apps that follow Android's audio focus rules, such as YouTube and Spotify). Volume follows the media volume.
 
 ## Build
 

@@ -20,6 +20,8 @@ import java.util.Locale
 /**
  * Reads text aloud, one item at a time, through the connected Bluetooth output only.
  *
+ * Other players (YouTube, music) are asked to pause while messages are read and resume afterwards.
+ *
  * Speech is synthesized to a WAV file first (TextToSpeech can't be pinned to a device) and then played by
  * [RoutedPlayer], which refuses to be audible anywhere but the Bluetooth device. With no Bluetooth output,
  * or during a call, items are dropped. All methods must be called on the main thread.
@@ -153,9 +155,13 @@ class Speaker(
         handler.postDelayed({ pump() }, 400)
     }
 
+    /**
+     * Asks other players to pause (not just lower their volume) while messages are read. Focus is held
+     * until the queue is empty, so a video or song pauses once and resumes after the last message.
+     */
     private fun requestFocus() {
         if (focusRequest != null) return
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(attributes)
             .setOnAudioFocusChangeListener { }
             .build()
